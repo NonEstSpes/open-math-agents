@@ -3081,12 +3081,43 @@ theorem checked_tree : check [] 5 proofTree = true :=
   (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (checkJump (by decide) checked203) (checkJump (by decide) checked219))) (checkJump (by decide) checked220))) (checkJump (by decide) (checkSplit (checkJump (by decide) checked222) (checkJump (by decide) (checkSplit (checkJump (by decide) (checkSplit (by decide) (checkJump (by decide) (by decide)))) (checkJump (by decide) (by decide)))))))
 end Search243
 
+namespace Residual243
+/-- No finite exception survives below 64. In both remaining cases two
+different successors would have to supply the same prime 11. -/
+theorem never_one_three {Q : Finset ℕ} {b : ℕ}
+    (hQ : ∀ p ∈ Q, p.Prime ∧ p ∉ ({2,3,23,137,547} : Finset ℕ))
+    (ha : Odd (b+7)) (hv : (b+7).factorization 3=1)
+    (ledger : ∑ p∈Q,(p+1).factorization 3=3)
+    (E : (2^(b+7)+1)*(∏ p∈Q,(p+1))=2^b*243*(∏ p∈Q,p)) : False := by
+  have prime (p) (h : p∈Q) := (hQ p h).1
+  by_cases large : 64≤b+7
+  · obtain ⟨R,hcard,hR⟩ := ResidualCyclo.roots_from_balance hQ large ha hv ledger E
+    have rules := Search243.rulesBridge hQ large ledger E hR hcard.symm.le
+    exact Search243.sound rules Search243.proofTree [] 5 (by decide) rules.start Search243.checked_tree
+  have h15 := exclude_fifteen hQ ha ledger.le E
+  have h21 := exclude_twentyone prime ha ledger.le E
+  obtain ⟨h11,h13⟩ := exclude_eleven_thirteen hQ ha (by omega) E
+  have vpos : 3∣b+7 := Nat.dvd_of_factorization_pos (by omega : (b+7).factorization 3 ≠ 0)
+  have no9 : ¬9∣b+7 := fun h => by
+    have v := (Nat.prime_three.pow_dvd_iff_le_factorization (by omega : b+7≠0)).mp (show 3^2∣b+7 from h)
+    omega
+  have fail {p q : ℕ} (pm : p∈Q) (qm : q∈Q) (ne : p≠q) (pd : 11∣p+1) (qd : 11∣q+1) : False :=
+    ne ((closure prime E 11 (by decide) (by decide) q qm qd).2 p pm pd)
+  have seedAt (p) (hp : Nat.Prime p) (lo : 5≤p) (div : p∣2^(b+7)+1) := (seed prime E hp lo div).1
+  have choices : ∀ i : Fin 64, 7 ≤ i.val → i.val % 2 = 1 → 3 ∣ i.val →
+      ¬9∣i.val → ¬15∣i.val → ¬21∣i.val → ¬11∣i.val → ¬13∣i.val → i.val=51 ∨ i.val=57 := by decide
+  have choice := choices ⟨b+7,by omega⟩ (by simp) (Nat.odd_iff.mp ha) vpos no9 h15 h21 h11 h13
+  change b+7=51 ∨ b+7=57 at choice
+  rcases choice with eq|eq
+  · have p := seedAt 307 (by norm_num) (by decide) (by rw [eq];decide)
+    have q := seedAt 43691 (by norm_num) (by decide) (by rw [eq];decide)
+    exact fail p q (by decide) (by decide) (by decide)
+  · have p := seedAt 571 (by norm_num) (by decide) (by rw [eq];decide)
+    have r := seedAt 174763 (by norm_num) (by decide) (by rw [eq];decide)
+    have q := (closure prime E 43691 (by norm_num) (by decide) 174763 r (by decide)).1
+    exact fail p q (by decide) (by decide) (by decide)
+end Residual243
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1.H2 := by
-  refine ⟨64,?_⟩
+  refine ⟨0,?_⟩
   intro Q hQ b ho hv ledger hE
-  by_contra! hlarge
-  have hb : 64 ≤ b+7 := by omega
-  obtain ⟨R,hcard,hR⟩ := ResidualCyclo.roots_from_balance hQ hb ho hv ledger hE
-  have rules := Search243.rulesBridge hQ hb ledger hE hR hcard.symm.le
-  exact Search243.sound rules Search243.proofTree [] 5 (by decide) rules.start
-    Search243.checked_tree
+  exact (Residual243.never_one_three hQ ho hv ledger hE).elim
